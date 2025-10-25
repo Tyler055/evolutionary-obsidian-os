@@ -1,0 +1,295 @@
+# Alertmanager configuration for ObsidianOS
+global:
+  # SMTP configuration for email alerts
+  smtp_smarthost: "localhost:587"
+  smtp_from: "alerts@obsidian-os.local"
+  smtp_auth_username: "${SMTP_USERNAME}"
+  smtp_auth_password: "${SMTP_PASSWORD}"
+  smtp_require_tls: true
+
+# Routing configuration
+route:
+  group_by: ["alertname", "cluster", "service"]
+  group_wait: 10s
+  group_interval: 10s
+  repeat_interval: 12h
+  receiver: "default"
+  routes:
+    # Critical alerts - immediate notification
+    - match:
+        severity: critical
+      receiver: "critical-alerts"
+      group_wait: 0s
+      repeat_interval: 5m
+
+    # Security alerts - immediate notification
+    - match:
+        category: security
+      receiver: "security-alerts"
+      group_wait: 0s
+      repeat_interval: 15m
+
+    # AI component alerts
+    - match:
+        component: ai
+      receiver: "ai-component-alerts"
+      group_wait: 30s
+      repeat_interval: 30m
+
+    # Performance alerts
+    - match:
+        category: performance
+      receiver: "performance-alerts"
+      group_wait: 2m
+      repeat_interval: 1h
+
+    # Infrastructure alerts
+    - match:
+        category: infrastructure
+      receiver: "infrastructure-alerts"
+      group_wait: 1m
+      repeat_interval: 2h
+
+# Inhibition rules to prevent alert spam
+inhibit_rules:
+  # Inhibit warning alerts if critical alert is firing
+  - source_match:
+      severity: "critical"
+    target_match:
+      severity: "warning"
+    equal: ["alertname", "instance"]
+
+  # Inhibit component alerts if system is down
+  - source_match:
+      alertname: "SystemDown"
+    target_match_re:
+      alertname: ".*Component.*"
+    equal: ["instance"]
+
+# Receiver configurations
+receivers:
+  # Default receiver
+  - name: "default"
+    email_configs:
+      - to: "ops-team@obsidian-os.local"
+        subject: "ObsidianOS Alert: {{ .GroupLabels.alertname }}"
+        body: |
+          {{ range .Alerts }}
+          Alert: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
+          Severity: {{ .Labels.severity }}
+          Instance: {{ .Labels.instance }}
+          Time: {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+          {{ end }}
+        headers:
+          Priority: "normal"
+
+  # Critical alerts - multiple notification channels
+  - name: "critical-alerts"
+    email_configs:
+      - to: "critical-alerts@obsidian-os.local"
+        subject: "🚨 CRITICAL: ObsidianOS {{ .GroupLabels.alertname }}"
+        body: |
+          CRITICAL ALERT - IMMEDIATE ACTION REQUIRED
+
+          {{ range .Alerts }}
+          Alert: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
+          Severity: {{ .Labels.severity }}
+          Instance: {{ .Labels.instance }}
+          Component: {{ .Labels.component }}
+          Time: {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+
+          Runbook: {{ .Annotations.runbook_url }}
+          {{ end }}
+        headers:
+          Priority: "high"
+
+    slack_configs:
+      - api_url: "${SLACK_WEBHOOK_CRITICAL}"
+        channel: "#obsidian-critical"
+        title: "🚨 Critical Alert: {{ .GroupLabels.alertname }}"
+        text: |
+          {{ range .Alerts }}
+          *Alert:* {{ .Annotations.summary }}
+          *Description:* {{ .Annotations.description }}
+          *Severity:* {{ .Labels.severity }}
+          *Instance:* {{ .Labels.instance }}
+          *Time:* {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+          {{ if .Annotations.runbook_url }}*Runbook:* {{ .Annotations.runbook_url }}{{ end }}
+          {{ end }}
+        color: "danger"
+
+    pagerduty_configs:
+      - routing_key: "${PAGERDUTY_INTEGRATION_KEY}"
+        description: "ObsidianOS Critical Alert: {{ .GroupLabels.alertname }}"
+        severity: "critical"
+        details:
+          summary: "{{ range .Alerts }}{{ .Annotations.summary }}{{ end }}"
+          component: "{{ .GroupLabels.component }}"
+          group: "{{ .GroupLabels.alertname }}"
+
+  # Security alerts
+  - name: "security-alerts"
+    email_configs:
+      - to: "security-team@obsidian-os.local"
+        subject: "🔒 SECURITY: ObsidianOS {{ .GroupLabels.alertname }}"
+        body: |
+          SECURITY ALERT - INVESTIGATION REQUIRED
+
+          {{ range .Alerts }}
+          Alert: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
+          Severity: {{ .Labels.severity }}
+          Instance: {{ .Labels.instance }}
+          Component: {{ .Labels.component }}
+          Time: {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+
+          Security Impact: {{ .Annotations.security_impact }}
+          Recommended Action: {{ .Annotations.recommended_action }}
+          {{ end }}
+        headers:
+          Priority: "high"
+
+    slack_configs:
+      - api_url: "${SLACK_WEBHOOK_SECURITY}"
+        channel: "#obsidian-security"
+        title: "🔒 Security Alert: {{ .GroupLabels.alertname }}"
+        text: |
+          {{ range .Alerts }}
+          *Alert:* {{ .Annotations.summary }}
+          *Description:* {{ .Annotations.description }}
+          *Severity:* {{ .Labels.severity }}
+          *Instance:* {{ .Labels.instance }}
+          *Security Impact:* {{ .Annotations.security_impact }}
+          *Time:* {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+          {{ end }}
+        color: "warning"
+
+  # AI component alerts
+  - name: "ai-component-alerts"
+    email_configs:
+      - to: "ai-team@obsidian-os.local"
+        subject: "🤖 AI Component Alert: {{ .GroupLabels.alertname }}"
+        body: |
+          AI COMPONENT ALERT
+
+          {{ range .Alerts }}
+          Alert: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
+          Component: {{ .Labels.component }}
+          AI System: {{ .Labels.ai_system }}
+          Taint Level: {{ .Labels.taint_level }}
+          Instance: {{ .Labels.instance }}
+          Time: {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+
+          Impact: {{ .Annotations.impact }}
+          Mitigation: {{ .Annotations.mitigation }}
+          {{ end }}
+
+    slack_configs:
+      - api_url: "${SLACK_WEBHOOK_AI}"
+        channel: "#obsidian-ai"
+        title: "🤖 AI Alert: {{ .GroupLabels.alertname }}"
+        text: |
+          {{ range .Alerts }}
+          *Component:* {{ .Labels.component }}
+          *AI System:* {{ .Labels.ai_system }}
+          *Alert:* {{ .Annotations.summary }}
+          *Description:* {{ .Annotations.description }}
+          {{ if .Labels.taint_level }}*Taint Level:* {{ .Labels.taint_level }}{{ end }}
+          *Time:* {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+          {{ end }}
+        color: "warning"
+
+  # Performance alerts
+  - name: "performance-alerts"
+    email_configs:
+      - to: "performance-team@obsidian-os.local"
+        subject: "📊 Performance Alert: {{ .GroupLabels.alertname }}"
+        body: |
+          PERFORMANCE ALERT
+
+          {{ range .Alerts }}
+          Alert: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
+          Metric: {{ .Labels.metric }}
+          Threshold: {{ .Labels.threshold }}
+          Current Value: {{ .Labels.current_value }}
+          Instance: {{ .Labels.instance }}
+          Time: {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+
+          Impact: {{ .Annotations.impact }}
+          Optimization: {{ .Annotations.optimization }}
+          {{ end }}
+
+    slack_configs:
+      - api_url: "${SLACK_WEBHOOK_PERFORMANCE}"
+        channel: "#obsidian-performance"
+        title: "📊 Performance Alert: {{ .GroupLabels.alertname }}"
+        text: |
+          {{ range .Alerts }}
+          *Metric:* {{ .Labels.metric }}
+          *Current:* {{ .Labels.current_value }} (Threshold: {{ .Labels.threshold }})
+          *Alert:* {{ .Annotations.summary }}
+          *Instance:* {{ .Labels.instance }}
+          *Time:* {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+          {{ end }}
+        color: "warning"
+
+  # Infrastructure alerts
+  - name: "infrastructure-alerts"
+    email_configs:
+      - to: "infrastructure-team@obsidian-os.local"
+        subject: "🏗️ Infrastructure Alert: {{ .GroupLabels.alertname }}"
+        body: |
+          INFRASTRUCTURE ALERT
+
+          {{ range .Alerts }}
+          Alert: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
+          Service: {{ .Labels.service }}
+          Instance: {{ .Labels.instance }}
+          Time: {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+
+          Impact: {{ .Annotations.impact }}
+          Resolution: {{ .Annotations.resolution }}
+          {{ end }}
+
+    slack_configs:
+      - api_url: "${SLACK_WEBHOOK_INFRASTRUCTURE}"
+        channel: "#obsidian-infrastructure"
+        title: "🏗️ Infrastructure Alert: {{ .GroupLabels.alertname }}"
+        text: |
+          {{ range .Alerts }}
+          *Service:* {{ .Labels.service }}
+          *Alert:* {{ .Annotations.summary }}
+          *Description:* {{ .Annotations.description }}
+          *Instance:* {{ .Labels.instance }}
+          *Time:* {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+          {{ end }}
+        color: "warning"
+
+# Templates for reusable message formatting
+templates:
+  - "/etc/alertmanager/templates/*.tmpl"
+
+# Time intervals
+time_intervals:
+  - name: "business-hours"
+    time_intervals:
+      - times:
+          - start_time: "09:00"
+            end_time: "17:00"
+        weekdays: ["monday:friday"]
+
+  - name: "weekends"
+    time_intervals:
+      - weekdays: ["saturday", "sunday"]
+
+  - name: "maintenance-window"
+    time_intervals:
+      - times:
+          - start_time: "02:00"
+            end_time: "04:00"
+        weekdays: ["sunday"]

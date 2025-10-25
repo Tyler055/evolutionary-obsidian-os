@@ -1,0 +1,277 @@
+# Staging Configuration for Evolutionary ObsidianOS
+
+system:
+  environment: staging
+  debug: true
+  log_level: DEBUG
+  data_dir: /opt/obsidian-os/data
+  backup_dir: /opt/obsidian-os/backups
+  temp_dir: /opt/obsidian-os/tmp
+  max_workers: 8
+  worker_timeout: 300
+
+# Database configuration
+database:
+  type: postgresql
+  host: localhost
+  port: 5432
+  name: obsidian_os_staging
+  user: obsidian
+  password: ${DB_PASSWORD}
+  pool_size: 10
+  max_overflow: 15
+  pool_timeout: 30
+  pool_recycle: 3600
+  echo: true # Enable SQL logging in staging
+
+# Redis configuration for caching
+redis:
+  host: localhost
+  port: 6379
+  db: 1 # Use different DB than production
+  password: ${REDIS_PASSWORD}
+  max_connections: 50
+  socket_timeout: 5
+  socket_connect_timeout: 5
+
+# Security settings (relaxed for staging)
+security:
+  secret_key: ${SECRET_KEY}
+  jwt_secret: ${JWT_SECRET}
+  jwt_expiry: 7200 # Longer expiry for testing
+  max_login_attempts: 10
+  lockout_duration: 300 # Shorter lockout
+  session_timeout: 3600
+  password_min_length: 8 # Relaxed for testing
+  require_mfa: false # Disabled for easier testing
+
+  # Cryptographic settings
+  encryption_algorithm: AES-256-GCM
+  key_derivation: PBKDF2
+  key_iterations: 10000 # Reduced for faster testing
+
+  # Certificate settings (self-signed OK for staging)
+  ssl_cert_path: /opt/obsidian-os/config/ssl/staging-cert.pem
+  ssl_key_path: /opt/obsidian-os/config/ssl/staging-key.pem
+
+# AI Component configuration (smaller models for staging)
+ai_components:
+  super_ai_alpha:
+    model_path: /opt/obsidian-os/models/alpha-small
+    max_memory: 4GB
+    gpu_allocation: 0.2
+    cpu_threads: 2
+    batch_size: 16
+    max_sequence_length: 1024
+
+  super_ai_omega:
+    model_path: /opt/obsidian-os/models/omega-small
+    max_memory: 4GB
+    gpu_allocation: 0.2
+    cpu_threads: 2
+    batch_size: 8
+    max_sequence_length: 2048
+
+  bridger:
+    consensus_nodes: 3
+    consensus_threshold: 2
+    threat_assessment_interval: 60 # More frequent in staging
+    max_frame_size: 64
+    frame_timeout: 10000 # Longer timeout for debugging
+
+  specialized_components:
+    sentinel:
+      model_size: tiny
+      max_memory: 1GB
+      response_timeout: 2000
+
+    interpreter:
+      model_size: small
+      max_memory: 2GB
+      context_window: 4096
+
+    architect:
+      model_size: medium
+      max_memory: 3GB
+      execution_timeout: 60000 # Longer for debugging
+
+    warden:
+      model_size: tiny
+      max_memory: 1GB
+      security_level: medium
+
+    chronicler:
+      model_size: small
+      max_memory: 2GB
+      retention_days: 30 # Shorter retention
+
+    umbra:
+      model_size: tiny
+      max_memory: 1GB
+      learning_rate: 0.01 # Higher for faster learning
+
+# Performance settings (relaxed for staging)
+performance:
+  adaptive_fidelity:
+    enabled: true
+    min_confidence: 0.7 # Lower threshold for testing
+    max_latency_ms: 1000 # More relaxed
+    quality_threshold: 0.8
+
+    # Model scaling settings
+    early_exit_thresholds: [0.5, 0.6, 0.7]
+    quantization_levels: [8, 16] # Fewer levels
+    moe_routing_threshold: 0.4
+
+  caching:
+    l0_size: 512MB
+    l1_size: 2GB
+    l2_size: 8GB
+    ttl_seconds: 1800 # Shorter TTL for testing
+    compression_enabled: false # Disabled for easier debugging
+    encryption_enabled: false
+
+  resource_management:
+    cpu_limit: 70
+    memory_limit: 80
+    gpu_memory_limit: 75
+    disk_usage_limit: 80
+
+    # Dynamic scaling (more aggressive for testing)
+    scale_up_threshold: 60
+    scale_down_threshold: 20
+    scaling_cooldown: 60
+
+# Network configuration
+network:
+  bind_address: 0.0.0.0
+  persona_port: 8080
+  admin_port: 8443
+  metrics_port: 9090
+
+  # SSL/TLS settings (relaxed for staging)
+  ssl_enabled: false # HTTP OK for staging
+  ssl_protocols: [TLSv1.2, TLSv1.3]
+
+  # Rate limiting (relaxed)
+  rate_limit_enabled: true
+  requests_per_minute: 10000 # Higher limit for testing
+  burst_size: 1000
+
+# Monitoring configuration
+monitoring:
+  prometheus:
+    enabled: true
+    port: 9090
+    scrape_interval: 5s # More frequent for testing
+    retention_days: 7 # Shorter retention
+
+  grafana:
+    enabled: true
+    port: 3000
+    admin_user: admin
+    admin_password: ${GRAFANA_PASSWORD}
+
+  logging:
+    level: DEBUG
+    format: text # Easier to read during development
+    rotation_size: 50MB
+    retention_days: 7
+
+  alerting:
+    enabled: true
+    email_notifications: false # Disabled to avoid spam
+    slack_webhook: ${SLACK_WEBHOOK}
+
+    # Alert thresholds (higher to reduce noise)
+    cpu_threshold: 90
+    memory_threshold: 95
+    disk_threshold: 95
+    response_time_threshold: 5000
+
+# Ten-Minute Covenant settings (modified for testing)
+covenant:
+  enabled: true
+  deliberation_timeout: 60 # 1 minute for faster testing
+  require_external_auth: false # Disabled for easier testing
+  taint_threshold: 0.5 # Lower threshold
+  recovery_mode: golden_image
+
+  # Consensus requirements
+  minimum_voters: 2 # Reduced for testing
+  unanimous_required: false # Majority OK
+  exclude_tainted: true
+
+  # Recovery settings
+  golden_image_path: /opt/obsidian-os/data/golden_image_staging.snapshot
+  backup_before_recovery: true
+  verify_recovery: false # Skip for faster testing
+
+# Evolution and learning settings (more aggressive for testing)
+evolution:
+  enabled: true
+  sandbox_enabled: true
+
+  # Neural Architecture Search
+  nas_enabled: true
+  nas_search_space: minimal # Smaller search space
+  nas_max_trials: 10
+
+  # Knowledge distillation
+  distillation_enabled: true
+  teacher_student_ratio: 0.5
+  distillation_temperature: 2.0
+
+  # Continuous learning
+  continual_learning_enabled: true
+  learning_rate: 0.001
+  max_model_drift: 0.2 # Allow more drift for testing
+
+  # Safety constraints (relaxed)
+  max_performance_degradation: 0.1
+  rollback_threshold: 0.2
+  attestation_required: false # Disabled for faster iteration
+  gradual_rollout: false # Direct deployment for testing
+
+# Backup and recovery (minimal for staging)
+backup:
+  enabled: true
+  schedule: "0 6 * * *" # Daily at 6 AM
+  retention_days: 7 # Shorter retention
+  compression: gzip
+  encryption: false # Disabled for easier access
+
+  # Backup types
+  full_backup_schedule: "0 6 * * 0" # Weekly
+  incremental_backup_schedule: "0 6 * * 1-6"
+
+  # Remote backup (disabled)
+  remote_backup_enabled: false
+
+# Hardware acceleration (limited for staging)
+hardware:
+  gpu_enabled: true
+  gpu_memory_fraction: 0.5 # Conservative allocation
+  mixed_precision: false # Disabled for consistency
+
+  # Specific accelerators
+  cuda_enabled: true
+  rocm_enabled: false
+  openvino_enabled: false
+
+  # CPU optimization
+  cpu_optimization: false # Disabled for debugging
+  numa_aware: false
+  thread_affinity: false
+
+# Development and debugging (enabled in staging)
+development:
+  debug_mode: true
+  profiling_enabled: true
+  test_mode: true
+  mock_external_services: true
+
+  # Testing features
+  synthetic_data_enabled: true
+  load_testing_enabled: true
+  chaos_engineering_enabled: false # Enable manually when needed

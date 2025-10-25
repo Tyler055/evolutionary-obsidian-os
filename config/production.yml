@@ -1,0 +1,43 @@
+# ObsidianOS Production Configuration
+
+system:
+  environment: production
+  debug: false
+  log_level: INFO
+  max_workers: 8
+
+security:
+  encryption_enabled: true
+  key_rotation_interval: 3600 # 1 hour
+  consensus_threshold: 0.67
+  taint_threshold: 0.7
+
+performance:
+  adaptive_fidelity_enabled: true
+  cache_enabled: true
+  prefetch_enabled: true
+  speculation_enabled: true
+  max_speculation_time: 100 # ms
+
+monitoring:
+  metrics_enabled: true
+  metrics_port: 9090
+  health_check_interval: 30
+  performance_tracking: true
+
+networking:
+  api_port: 8080
+  secure_port: 8443
+  max_connections: 1000
+  request_timeout: 30
+
+resources:
+  memory_limit: "4Gi"
+  cpu_limit: "2000m"
+  disk_limit: "10Gi"
+
+evolution:
+  enabled: true
+  sandbox_enabled: true
+  rollback_enabled: true
+  attestation_required: true

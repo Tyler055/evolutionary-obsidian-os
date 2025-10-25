@@ -1,0 +1,276 @@
+# Prometheus alert rules for ObsidianOS monitoring
+
+groups:
+  - name: obsidian_critical_alerts
+    rules:
+      # Critical system failures
+      - alert: SystemDown
+        expr: up{job="obsidian-core"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          category: infrastructure
+          component: system
+        annotations:
+          summary: "ObsidianOS system is down"
+          description: "ObsidianOS core system on {{ $labels.instance }} has been down for more than 30 seconds"
+          runbook_url: "https://docs.obsidian-os.local/runbooks/system-down"
+          impact: "Complete system unavailability"
+          recommended_action: "Immediate investigation and restart required"
+
+      - alert: DatabaseDown
+        expr: up{job="postgres"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: infrastructure
+          component: database
+        annotations:
+          summary: "Database is down"
+          description: "PostgreSQL database on {{ $labels.instance }} has been down for more than 1 minute"
+          runbook_url: "https://docs.obsidian-os.local/runbooks/database-down"
+          impact: "Data persistence and retrieval unavailable"
+          recommended_action: "Check database logs and restart if necessary"
+
+      - alert: RedisDown
+        expr: up{job="redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: infrastructure
+          component: cache
+        annotations:
+          summary: "Redis cache is down"
+          description: "Redis cache on {{ $labels.instance }} has been down for more than 1 minute"
+          runbook_url: "https://docs.obsidian-os.local/runbooks/redis-down"
+          impact: "Caching unavailable, performance degraded"
+          recommended_action: "Restart Redis service and check configuration"
+
+  - name: obsidian_system_alerts
+    rules:
+      # System resource alerts
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+          category: performance
+          metric: cpu_usage
+          threshold: "80%"
+          current_value: "{{ $value }}%"
+        annotations:
+          summary: "High CPU usage detected"
+          description: "CPU usage is {{ $value }}% (above 80%) for more than 5 minutes on {{ $labels.instance }}"
+          impact: "System performance may be degraded"
+          optimization: "Consider scaling up or optimizing workload distribution"
+
+      - alert: CriticalCPUUsage
+        expr: 100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 95
+        for: 2m
+        labels:
+          severity: critical
+          category: performance
+          metric: cpu_usage
+          threshold: "95%"
+          current_value: "{{ $value }}%"
+        annotations:
+          summary: "Critical CPU usage detected"
+          description: "CPU usage is {{ $value }}% (above 95%) for more than 2 minutes on {{ $labels.instance }}"
+          impact: "System may become unresponsive"
+          recommended_action: "Immediate intervention required - scale up or reduce load"
+
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          category: performance
+          metric: memory_usage
+          threshold: "85%"
+          current_value: "{{ $value }}%"
+        annotations:
+          summary: "High memory usage detected"
+          description: "Memory usage is {{ $value }}% (above 85%) for more than 5 minutes on {{ $labels.instance }}"
+          impact: "Risk of memory exhaustion and OOM kills"
+          optimization: "Consider increasing memory or optimizing memory usage"
+
+      - alert: CriticalMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 95
+        for: 1m
+        labels:
+          severity: critical
+          category: performance
+          metric: memory_usage
+          threshold: "95%"
+          current_value: "{{ $value }}%"
+        annotations:
+          summary: "Critical memory usage detected"
+          description: "Memory usage is {{ $value }}% (above 95%) on {{ $labels.instance }}"
+          impact: "Imminent risk of OOM kills and system instability"
+          recommended_action: "Immediate memory scaling or load reduction required"
+
+      - alert: HighDiskUsage
+        expr: (1 - (node_filesystem_avail_bytes{fstype!="tmpfs"} / node_filesystem_size_bytes{fstype!="tmpfs"})) * 100 > 90
+        for: 5m
+        labels:
+          severity: critical
+          category: infrastructure
+          metric: disk_usage
+          threshold: "90%"
+          current_value: "{{ $value }}%"
+        annotations:
+          summary: "High disk usage detected"
+          description: "Disk usage is {{ $value }}% (above 90%) on {{ $labels.instance }} filesystem {{ $labels.mountpoint }}"
+          impact: "Risk of disk full and application failures"
+          resolution: "Clean up old files or expand disk capacity"
+
+  - name: obsidian_ai_alerts
+    rules:
+      # AI component health alerts
+      - alert: AIComponentUnhealthy
+        expr: obsidian_ai_component_health_status == 0
+        for: 2m
+        labels:
+          severity: critical
+          category: ai
+          component: ai
+          ai_system: "{{ $labels.component }}"
+        annotations:
+          summary: "AI component is unhealthy"
+          description: "AI component {{ $labels.component }} is reporting unhealthy status for more than 2 minutes"
+          impact: "AI functionality degraded or unavailable"
+          mitigation: "Check component logs and restart if necessary"
+
+      - alert: ConsensusFailure
+        expr: obsidian_consensus_success_rate < 0.95
+        for: 1m
+        labels:
+          severity: critical
+          category: security
+          component: bridger
+          ai_system: bridger
+        annotations:
+          summary: "Consensus mechanism failure"
+          description: "Bridger consensus success rate is {{ $value | humanizePercentage }} (below 95%)"
+          security_impact: "System integrity and decision-making compromised"
+          recommended_action: "Investigate Bridger nodes and reset consensus if needed"
+
+      - alert: TaintedComponentDetected
+        expr: obsidian_tainted_components_count > 0
+        for: 0s
+        labels:
+          severity: critical
+          category: security
+          component: security
+          taint_level: "{{ $labels.taint_level }}"
+        annotations:
+          summary: "Tainted AI component detected"
+          description: "{{ $value }} tainted AI components detected with taint level {{ $labels.taint_level }}"
+          security_impact: "System integrity compromised - potential security breach"
+          recommended_action: "Immediate quarantine and investigation required"
+
+      - alert: CovenantActivated
+        expr: obsidian_covenant_active == 1
+        for: 0s
+        labels:
+          severity: critical
+          category: security
+          component: covenant
+        annotations:
+          summary: "Ten-Minute Covenant protocol activated"
+          description: "Ten-Minute Covenant deliberation protocol has been activated"
+          security_impact: "System in protective mode - deletion attempt detected"
+          recommended_action: "Monitor covenant process and investigate trigger cause"
+
+  - name: obsidian_performance_alerts
+    rules:
+      # Performance monitoring alerts
+      - alert: HighResponseTime
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 1
+        for: 5m
+        labels:
+          severity: warning
+          category: performance
+          metric: response_time_p95
+          threshold: "1s"
+          current_value: "{{ $value }}s"
+        annotations:
+          summary: "High response time detected"
+          description: "95th percentile response time is {{ $value }}s (above 1s) for {{ $labels.job }}"
+          impact: "User experience degraded due to slow responses"
+          optimization: "Investigate performance bottlenecks and optimize"
+
+      - alert: LowCacheHitRate
+        expr: obsidian_cache_hit_rate < 0.7
+        for: 10m
+        labels:
+          severity: warning
+          category: performance
+          metric: cache_hit_rate
+          threshold: "70%"
+          current_value: "{{ $value | humanizePercentage }}"
+        annotations:
+          summary: "Low cache hit rate"
+          description: "Cache hit rate for {{ $labels.cache_level }} is {{ $value | humanizePercentage }} (below 70%)"
+          impact: "Increased latency and resource usage"
+          optimization: "Review cache configuration and warming strategies"
+
+      - alert: HighModelDrift
+        expr: obsidian_model_drift_kl_divergence > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          category: ai
+          component: evolution
+          metric: model_drift
+          threshold: "0.1"
+          current_value: "{{ $value }}"
+        annotations:
+          summary: "High model drift detected"
+          description: "Model drift KL divergence is {{ $value }} (above 0.1) for {{ $labels.model }}"
+          impact: "Model performance may be degrading"
+          mitigation: "Consider model retraining or rollback"
+
+      - alert: EnergyEfficiencyDegraded
+        expr: increase(obsidian_energy_consumption_joules[1h]) / increase(obsidian_requests_total[1h]) > 10
+        for: 15m
+        labels:
+          severity: warning
+          category: performance
+          metric: energy_efficiency
+          threshold: "10J/req"
+          current_value: "{{ $value }}J/req"
+        annotations:
+          summary: "Energy efficiency degraded"
+          description: "Energy consumption per request is {{ $value }}J (above 10J/req)"
+          impact: "Increased operational costs and environmental impact"
+          optimization: "Review adaptive fidelity settings and resource allocation"
+
+  - name: obsidian_security_alerts
+    rules:
+      # Security monitoring alerts
+      - alert: FailedAuthenticationAttempts
+        expr: increase(obsidian_auth_failures_total[5m]) > 10
+        for: 0s
+        labels:
+          severity: warning
+          category: security
+          component: authentication
+        annotations:
+          summary: "Multiple failed authentication attempts"
+          description: "{{ $value }} failed authentication attempts in the last 5 minutes from {{ $labels.source_ip }}"
+          security_impact: "Potential brute force attack"
+          recommended_action: "Review authentication logs and consider IP blocking"
+
+      - alert: IntegrityCheckFailure
+        expr: obsidian_integrity_check_failures_total > 0
+        for: 0s
+        labels:
+          severity: critical
+          category: security
+          component: integrity
+        annotations:
+          summary: "System integrity check failure"
+          description: "{{ $value }} integrity check failures detected for {{ $labels.component }}"
+          security_impact: "Component integrity compromised"
+          recommended_action: "Immediate quarantine and investigation required"

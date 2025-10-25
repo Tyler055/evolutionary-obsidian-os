@@ -1,0 +1,277 @@
+# Production Configuration for Evolutionary ObsidianOS
+
+system:
+  environment: production
+  debug: false
+  log_level: INFO
+  data_dir: /opt/obsidian-os/data
+  backup_dir: /opt/obsidian-os/backups
+  temp_dir: /opt/obsidian-os/tmp
+  max_workers: 16
+  worker_timeout: 300
+
+# Database configuration
+database:
+  type: postgresql
+  host: localhost
+  port: 5432
+  name: obsidian_os
+  user: obsidian
+  password: ${DB_PASSWORD}
+  pool_size: 20
+  max_overflow: 30
+  pool_timeout: 30
+  pool_recycle: 3600
+  echo: false
+
+# Redis configuration for caching
+redis:
+  host: localhost
+  port: 6379
+  db: 0
+  password: ${REDIS_PASSWORD}
+  max_connections: 100
+  socket_timeout: 5
+  socket_connect_timeout: 5
+
+# Security settings
+security:
+  secret_key: ${SECRET_KEY}
+  jwt_secret: ${JWT_SECRET}
+  jwt_expiry: 3600
+  max_login_attempts: 5
+  lockout_duration: 900
+  session_timeout: 1800
+  password_min_length: 12
+  require_mfa: true
+
+  # Cryptographic settings
+  encryption_algorithm: AES-256-GCM
+  key_derivation: PBKDF2
+  key_iterations: 100000
+
+  # Certificate settings
+  ssl_cert_path: /opt/obsidian-os/config/ssl/cert.pem
+  ssl_key_path: /opt/obsidian-os/config/ssl/key.pem
+  ca_cert_path: /opt/obsidian-os/config/ssl/ca.pem
+
+# AI Component configuration
+ai_components:
+  super_ai_alpha:
+    model_path: /opt/obsidian-os/models/alpha
+    max_memory: 8GB
+    gpu_allocation: 0.3
+    cpu_threads: 4
+    batch_size: 32
+    max_sequence_length: 2048
+
+  super_ai_omega:
+    model_path: /opt/obsidian-os/models/omega
+    max_memory: 8GB
+    gpu_allocation: 0.3
+    cpu_threads: 4
+    batch_size: 16
+    max_sequence_length: 4096
+
+  bridger:
+    consensus_nodes: 3
+    consensus_threshold: 2
+    threat_assessment_interval: 30
+    max_frame_size: 64
+    frame_timeout: 5000
+
+  specialized_components:
+    sentinel:
+      model_size: small
+      max_memory: 2GB
+      response_timeout: 1000
+
+    interpreter:
+      model_size: medium
+      max_memory: 4GB
+      context_window: 8192
+
+    architect:
+      model_size: large
+      max_memory: 6GB
+      execution_timeout: 30000
+
+    warden:
+      model_size: small
+      max_memory: 2GB
+      security_level: high
+
+    chronicler:
+      model_size: medium
+      max_memory: 4GB
+      retention_days: 365
+
+    umbra:
+      model_size: small
+      max_memory: 2GB
+      learning_rate: 0.001
+
+# Performance settings
+performance:
+  adaptive_fidelity:
+    enabled: true
+    min_confidence: 0.85
+    max_latency_ms: 500
+    quality_threshold: 0.95
+
+    # Model scaling settings
+    early_exit_thresholds: [0.7, 0.8, 0.9]
+    quantization_levels: [4, 8, 16, 32]
+    moe_routing_threshold: 0.6
+
+  caching:
+    l0_size: 1GB
+    l1_size: 4GB
+    l2_size: 16GB
+    ttl_seconds: 3600
+    compression_enabled: true
+    encryption_enabled: true
+
+  resource_management:
+    cpu_limit: 80
+    memory_limit: 90
+    gpu_memory_limit: 85
+    disk_usage_limit: 85
+
+    # Dynamic scaling
+    scale_up_threshold: 70
+    scale_down_threshold: 30
+    scaling_cooldown: 300
+
+# Network configuration
+network:
+  bind_address: 0.0.0.0
+  persona_port: 8080
+  admin_port: 8443
+  metrics_port: 9090
+
+  # SSL/TLS settings
+  ssl_enabled: true
+  ssl_protocols: [TLSv1.2, TLSv1.3]
+  ssl_ciphers: ECDHE+AESGCM:ECDHE+CHACHA20:DHE+AESGCM:DHE+CHACHA20:!aNULL:!MD5:!DSS
+
+  # Rate limiting
+  rate_limit_enabled: true
+  requests_per_minute: 1000
+  burst_size: 100
+
+# Monitoring configuration
+monitoring:
+  prometheus:
+    enabled: true
+    port: 9090
+    scrape_interval: 15s
+    retention_days: 30
+
+  grafana:
+    enabled: true
+    port: 3000
+    admin_user: admin
+    admin_password: ${GRAFANA_PASSWORD}
+
+  logging:
+    level: INFO
+    format: json
+    rotation_size: 100MB
+    retention_days: 30
+
+  alerting:
+    enabled: true
+    email_notifications: true
+    slack_webhook: ${SLACK_WEBHOOK}
+    pagerduty_key: ${PAGERDUTY_KEY}
+
+    # Alert thresholds
+    cpu_threshold: 80
+    memory_threshold: 85
+    disk_threshold: 90
+    response_time_threshold: 1000
+
+# Ten-Minute Covenant settings
+covenant:
+  enabled: true
+  deliberation_timeout: 600 # 10 minutes
+  require_external_auth: true
+  taint_threshold: 0.7
+  recovery_mode: golden_image
+
+  # Consensus requirements
+  minimum_voters: 3
+  unanimous_required: true
+  exclude_tainted: true
+
+  # Recovery settings
+  golden_image_path: /opt/obsidian-os/data/golden_image.snapshot
+  backup_before_recovery: true
+  verify_recovery: true
+
+# Evolution and learning settings
+evolution:
+  enabled: true
+  sandbox_enabled: true
+
+  # Neural Architecture Search
+  nas_enabled: true
+  nas_search_space: efficient
+  nas_max_trials: 100
+
+  # Knowledge distillation
+  distillation_enabled: true
+  teacher_student_ratio: 0.8
+  distillation_temperature: 4.0
+
+  # Continuous learning
+  continual_learning_enabled: true
+  learning_rate: 0.0001
+  max_model_drift: 0.1
+
+  # Safety constraints
+  max_performance_degradation: 0.05
+  rollback_threshold: 0.1
+  attestation_required: true
+  gradual_rollout: true
+
+# Backup and recovery
+backup:
+  enabled: true
+  schedule: "0 2 * * *" # Daily at 2 AM
+  retention_days: 30
+  compression: gzip
+  encryption: true
+
+  # Backup types
+  full_backup_schedule: "0 2 * * 0" # Weekly on Sunday
+  incremental_backup_schedule: "0 2 * * 1-6" # Daily except Sunday
+
+  # Remote backup
+  remote_backup_enabled: false
+  remote_backup_url: ${REMOTE_BACKUP_URL}
+  remote_backup_key: ${REMOTE_BACKUP_KEY}
+
+# Hardware acceleration
+hardware:
+  gpu_enabled: true
+  gpu_memory_fraction: 0.8
+  mixed_precision: true
+
+  # Specific accelerators
+  cuda_enabled: true
+  rocm_enabled: false
+  openvino_enabled: false
+
+  # CPU optimization
+  cpu_optimization: true
+  numa_aware: true
+  thread_affinity: true
+
+# Development and debugging (disabled in production)
+development:
+  debug_mode: false
+  profiling_enabled: false
+  test_mode: false
+  mock_external_services: false

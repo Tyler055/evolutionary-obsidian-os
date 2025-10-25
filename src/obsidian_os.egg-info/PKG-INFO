@@ -1,0 +1,13 @@
+Metadata-Version: 2.4
+Name: obsidian-os
+Version: 0.1.0
+Summary: Evolutionary AI Operating System
+Requires-Python: >=3.8
+Requires-Dist: cryptography>=3.0.0
+Provides-Extra: dev
+Requires-Dist: pytest>=6.0.0; extra == "dev"
+Requires-Dist: pytest-asyncio>=0.18.0; extra == "dev"
+Dynamic: provides-extra
+Dynamic: requires-dist
+Dynamic: requires-python
+Dynamic: summary

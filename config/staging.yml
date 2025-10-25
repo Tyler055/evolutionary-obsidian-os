@@ -1,0 +1,43 @@
+# ObsidianOS Staging Configuration
+
+system:
+  environment: staging
+  debug: true
+  log_level: DEBUG
+  max_workers: 4
+
+security:
+  encryption_enabled: true
+  key_rotation_interval: 7200 # 2 hours
+  consensus_threshold: 0.67
+  taint_threshold: 0.5
+
+performance:
+  adaptive_fidelity_enabled: true
+  cache_enabled: true
+  prefetch_enabled: true
+  speculation_enabled: false # Disabled for testing
+  max_speculation_time: 50
+
+monitoring:
+  metrics_enabled: true
+  metrics_port: 9090
+  health_check_interval: 15
+  performance_tracking: true
+
+networking:
+  api_port: 8080
+  secure_port: 8443
+  max_connections: 100
+  request_timeout: 60
+
+resources:
+  memory_limit: "2Gi"
+  cpu_limit: "1000m"
+  disk_limit: "5Gi"
+
+evolution:
+  enabled: true
+  sandbox_enabled: true
+  rollback_enabled: true
+  attestation_required: false # Relaxed for testing
